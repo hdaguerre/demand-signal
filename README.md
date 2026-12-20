@@ -26,8 +26,8 @@ PYTHONPATH=src .venv/bin/python -m demand_signal                 # create them i
 .venv/bin/python -m pytest -q
 ```
 
-A HubSpot private app needs the `crm.objects.tasks.read` and `crm.objects.tasks.write` scopes (the free CRM is
-enough). A rerun on the same day creates nothing new: each task is looked up by subject before it is written.
+`HUBSPOT_TOKEN` is a HubSpot service key (or a legacy private app token) with the `crm.objects.contacts.read` and
+`crm.objects.contacts.write` scopes, which also cover tasks (the free CRM is enough). A rerun on the same day creates nothing new: each task is looked up by subject before it is written.
 
 ## Layout
 
