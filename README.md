@@ -1,0 +1,39 @@
+# demand-signal
+
+A small proof of concept built for my application to Nixtla's GTM Engineer role.
+
+It treats daily PyPI downloads of Nixtla's open-source libraries (StatsForecast, MLForecast, NeuralForecast,
+HierarchicalForecast) as a demand signal, runs them through TimeGPT, and turns the output into HubSpot tasks a
+GTM team can act on:
+
+- **Outlook:** the next 14 days of downloads per library against the last 14.
+- **Anomalies:** days in the last week that fell outside TimeGPT's 99% band, as a spike or a drop, with a prompt to
+  check what shipped or was published that day.
+
+## What it is not
+
+Downloads are not accounts, and a forecast of downloads is not a pipeline forecast. CI runs and mirrors inflate the
+counts (mirrors are excluded). This shows the plumbing: a public data source, the Nixtla API and HubSpot, wired end
+to end, tested, and safe to rerun. It makes no claim about forecast quality.
+
+## Run it
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+cp .env.example .env          # add NIXTLA_API_KEY, and HUBSPOT_TOKEN for a real write
+PYTHONPATH=src .venv/bin/python -m demand_signal --dry-run      # print the tasks, write nothing
+PYTHONPATH=src .venv/bin/python -m demand_signal                 # create them in HubSpot
+.venv/bin/python -m pytest -q
+```
+
+A HubSpot private app needs the `crm.objects.tasks.read` and `crm.objects.tasks.write` scopes (the free CRM is
+enough). A rerun on the same day creates nothing new: each task is looked up by subject before it is written.
+
+## Layout
+
+| Module | Does one thing |
+|---|---|
+| `downloads.py` | fetches and validates the daily series from pypistats.org (refuses gaps instead of filling them) |
+| `forecast.py` | the only module that calls TimeGPT |
+| `signals.py` | turns model output into outlooks and anomalies, no network |
+| `hubspot.py` | the only module that calls HubSpot, idempotent writes |
