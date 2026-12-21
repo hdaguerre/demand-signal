@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime, timezone
 
 import pandas as pd
 import pytest
@@ -77,7 +77,7 @@ def test_outlook_compares_the_forecast_with_the_same_number_of_past_days():
 
 class FakeSession:
     def __init__(self, existing):
-        self.existing, self.created = existing, []
+        self.existing, self.created, self.owners = existing, [], []
 
     def post(self, url, json, headers, timeout):
         assert headers["Authorization"] == "Bearer t"
@@ -85,6 +85,7 @@ class FakeSession:
             subject = json["filterGroups"][0]["filters"][0]["value"]
             return FakeResponse({"total": int(subject in self.existing)})
         self.created.append(json["properties"]["hs_task_subject"])
+        self.owners.append(json["properties"].get("hubspot_owner_id"))
         return FakeResponse({})
 
 
@@ -125,3 +126,29 @@ def test_outlook_task_says_when_the_change_is_within_the_usual_miss():
     assert "missed the 14-day total by 20% on average" in within["properties"]["hs_task_body"]
     assert "treat it as flat" in within["properties"]["hs_task_body"]
     assert "treat it as flat" not in beyond["properties"]["hs_task_body"]
+
+
+def test_due_date_is_two_working_days_out_and_skips_the_weekend():
+    thursday = datetime(2026, 12, 17, 9, 0, tzinfo=timezone.utc)
+    friday = datetime(2026, 12, 18, 9, 0, tzinfo=timezone.utc)
+    assert hubspot.due_date(thursday).date() == date(2026, 12, 21)  # Monday
+    assert hubspot.due_date(friday).date() == date(2026, 12, 22)  # Tuesday
+
+
+def test_anomalies_are_high_priority_and_outlooks_medium():
+    spike = hubspot.anomaly_task(signals.Anomaly("a", date(2026, 12, 18), "spike", 900, 50, 150))
+    outlook = hubspot.outlook_task(signals.Outlook("a", 14, 100, 110), "2026-12-19")
+    assert spike["properties"]["hs_task_priority"] == "HIGH"
+    assert outlook["properties"]["hs_task_priority"] == "MEDIUM"
+
+
+def test_write_assigns_the_owner_when_one_is_set():
+    task = hubspot.outlook_task(signals.Outlook("a", 14, 100, 110), "2026-12-19")
+    session = FakeSession(existing=set())
+    hubspot.HubSpot("t", session, owner_id="123").write([task])
+    assert session.owners == ["123"]
+
+
+def test_owner_id_must_be_a_number():
+    with pytest.raises(ValueError, match="owner"):
+        hubspot.HubSpot("t", FakeSession(existing=set()), owner_id="me@example.com")

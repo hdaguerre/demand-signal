@@ -50,7 +50,8 @@ def main() -> int:
     if args.dry_run:
         print(f"dry run: {len(tasks)} tasks, nothing written")
     else:
-        print(f"{hubspot.HubSpot(hubspot_token).write(tasks)} new tasks in HubSpot, of {len(tasks)}")
+        owner = os.environ.get("HUBSPOT_OWNER_ID") or None
+        print(f"{hubspot.HubSpot(hubspot_token, owner_id=owner).write(tasks)} new tasks in HubSpot, of {len(tasks)}")
     return 0
 
 

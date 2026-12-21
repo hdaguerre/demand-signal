@@ -36,7 +36,10 @@ PYTHONPATH=src .venv/bin/python -m demand_signal                 # create them i
 ```
 
 `HUBSPOT_TOKEN` is a HubSpot service key (or a legacy private app token) with the `crm.objects.contacts.read` and
-`crm.objects.contacts.write` scopes, which also cover tasks (the free CRM is enough). A rerun on the same day creates nothing new: each task is looked up by subject before it is written.
+`crm.objects.contacts.write` scopes, which also cover tasks (the free CRM is enough). Set `HUBSPOT_OWNER_ID` to
+assign the tasks to someone. To look the number up, add `crm.objects.owners.read` too.
+
+Tasks are due two working days after the run. Anomalies are high priority, outlooks medium. A rerun on the same day creates nothing new: each task is looked up by subject before it is written.
 
 ## Layout
 
