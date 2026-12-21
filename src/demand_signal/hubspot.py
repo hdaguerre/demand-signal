@@ -20,13 +20,14 @@ def anomaly_task(a: Anomaly) -> dict:
 
 
 def outlook_task(o: Outlook, as_of: str) -> dict:
-    return _task(
-        subject=f"[OSS demand] {o.library}: {o.horizon}-day outlook as of {as_of}",
-        body=(
-            f"Last {o.horizon} days: {o.trailing:,} downloads. "
-            f"TimeGPT point forecast for the next {o.horizon}: {o.forecast:,} ({o.change_pct:+.0f}%)."
-        ),
+    body = (
+        f"Last {o.horizon} days: {o.trailing:,} downloads. "
+        f"TimeGPT point forecast for the next {o.horizon}: {o.forecast:,} ({o.change_pct:+.0f}%)."
     )
+    if o.backtest_error_pct is not None:
+        body += f" In backtests it missed the {o.horizon}-day total by {o.backtest_error_pct:.0f}% on average"
+        body += ", so treat it as flat." if abs(o.change_pct) < o.backtest_error_pct else "."
+    return _task(subject=f"[OSS demand] {o.library}: {o.horizon}-day outlook as of {as_of}", body=body)
 
 
 def _task(subject: str, body: str) -> dict:

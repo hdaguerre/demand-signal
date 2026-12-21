@@ -105,3 +105,23 @@ def test_write_skips_a_task_that_is_already_in_hubspot():
     session = FakeSession(existing={old["properties"]["hs_task_subject"]})
     assert hubspot.HubSpot("t", session).write([old, new]) == 1
     assert session.created == [new["properties"]["hs_task_subject"]]
+
+
+def test_backtest_error_is_the_average_miss_on_each_window_total():
+    cv = pd.DataFrame(
+        {
+            "unique_id": "a",
+            "cutoff": pd.to_datetime(["2026-11-01"] * 2 + ["2026-11-15"] * 2),
+            "y": [50, 50, 100, 100],
+            "TimeGPT": [60.0, 60.0, 90.0, 70.0],
+        }
+    )
+    assert signals.backtest_errors(cv) == {"a": pytest.approx(20.0)}  # misses of 20% and 20%
+
+
+def test_outlook_task_says_when_the_change_is_within_the_usual_miss():
+    within = hubspot.outlook_task(signals.Outlook("a", 14, 100, 105, backtest_error_pct=20.0), "2026-12-19")
+    beyond = hubspot.outlook_task(signals.Outlook("a", 14, 100, 150, backtest_error_pct=20.0), "2026-12-19")
+    assert "missed the 14-day total by 20% on average" in within["properties"]["hs_task_body"]
+    assert "treat it as flat" in within["properties"]["hs_task_body"]
+    assert "treat it as flat" not in beyond["properties"]["hs_task_body"]

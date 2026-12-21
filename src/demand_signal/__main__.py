@@ -16,6 +16,7 @@ def main() -> int:
     parser.add_argument("--libraries", nargs="+", default=LIBRARIES)
     parser.add_argument("--horizon", type=int, default=14, help="days to forecast")
     parser.add_argument("--lookback", type=int, default=7, help="report anomalies from the last N days")
+    parser.add_argument("--windows", type=int, default=4, help="past windows to backtest the outlook on")
     parser.add_argument("--level", type=int, default=99, help="anomaly band, percent")
     parser.add_argument("--dry-run", action="store_true", help="print the tasks, write nothing")
     args = parser.parse_args()
@@ -32,9 +33,10 @@ def main() -> int:
     model = Forecaster(nixtla_key)
     as_of = history["ds"].max().date().isoformat()
 
+    errors = signals.backtest_errors(model.backtest(history, args.horizon, args.windows))
     tasks = [
         hubspot.outlook_task(o, as_of)
-        for o in signals.outlooks(history, model.forecast(history, args.horizon), args.horizon)
+        for o in signals.outlooks(history, model.forecast(history, args.horizon), args.horizon, errors)
     ] + [
         hubspot.anomaly_task(a)
         for a in signals.recent_anomalies(model.anomalies(history, args.level, args.lookback), args.lookback)

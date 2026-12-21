@@ -24,6 +24,7 @@ class Outlook:
     horizon: int
     trailing: int  # downloads in the last `horizon` days
     forecast: int  # point forecast for the next `horizon` days
+    backtest_error_pct: float | None = None  # average miss on past `horizon`-day totals
 
     @property
     def change_pct(self) -> float:
@@ -61,7 +62,17 @@ def recent_anomalies(flagged: pd.DataFrame, lookback_days: int) -> list[Anomaly]
     ]
 
 
-def outlooks(history: pd.DataFrame, forecast: pd.DataFrame, horizon: int) -> list[Outlook]:
+def backtest_errors(cv: pd.DataFrame) -> dict[str, float]:
+    """Per library: how far the forecast's window total was from the real total, in percent, averaged over windows."""
+    totals = cv.groupby(["unique_id", "cutoff"])[["y", "TimeGPT"]].sum()
+    miss = (totals["TimeGPT"] - totals["y"]).abs() / totals["y"] * 100
+    return miss.groupby("unique_id").mean().to_dict()
+
+
+def outlooks(
+    history: pd.DataFrame, forecast: pd.DataFrame, horizon: int, errors: dict[str, float] | None = None
+) -> list[Outlook]:
+    errors = errors or {}
     result = []
     for library, future in forecast.groupby("unique_id"):
         past = history[history["unique_id"] == library].sort_values("ds")
@@ -71,6 +82,7 @@ def outlooks(history: pd.DataFrame, forecast: pd.DataFrame, horizon: int) -> lis
                 horizon=horizon,
                 trailing=int(past["y"].tail(horizon).sum()),
                 forecast=int(future["TimeGPT"].sum()),
+                backtest_error_pct=errors.get(library),
             )
         )
     return result

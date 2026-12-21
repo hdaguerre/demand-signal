@@ -6,7 +6,8 @@ It treats daily PyPI downloads of Nixtla's open-source libraries (StatsForecast,
 HierarchicalForecast) as a demand signal, runs them through TimeGPT, and turns the output into HubSpot tasks a
 GTM team can act on:
 
-- **Outlook:** the next 14 days of downloads per library against the last 14.
+- **Outlook:** the next 14 days of downloads per library against the last 14, with how far TimeGPT missed the
+  14-day total in a backtest over the last 4 windows. A change smaller than that miss is called flat.
 - **Anomalies:** days in the last week that fell outside TimeGPT's 99% band, as a spike or a drop, with a prompt to
   check what shipped or was published that day.
 
@@ -14,7 +15,8 @@ GTM team can act on:
 
 Downloads are not accounts, and a forecast of downloads is not a pipeline forecast. CI runs and mirrors inflate the
 counts (mirrors are excluded). This shows the plumbing: a public data source, the Nixtla API and HubSpot, wired end
-to end, tested, and safe to rerun. It makes no claim about forecast quality.
+to end, tested, and safe to rerun. The backtest says how far to trust each outlook; it is a check, not a tuned
+model.
 
 ## Run it
 

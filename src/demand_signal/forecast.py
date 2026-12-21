@@ -11,6 +11,10 @@ class Forecaster:
         """One row per library and future day: unique_id, ds, TimeGPT."""
         return self._client.forecast(df=history, h=horizon, freq="D")
 
+    def backtest(self, history: pd.DataFrame, horizon: int, windows: int) -> pd.DataFrame:
+        """Forecasts of the last `windows` past `horizon`-day stretches, next to what happened: unique_id, ds, cutoff, y, TimeGPT."""
+        return self._client.cross_validation(df=history, h=horizon, n_windows=windows, freq="D")
+
     def anomalies(self, history: pd.DataFrame, level: int, days: int) -> pd.DataFrame:
         """The last `days` rows per library with the model's band and an `anomaly` flag at `level` percent.
 
