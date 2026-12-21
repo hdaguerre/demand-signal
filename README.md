@@ -11,7 +11,8 @@ GTM team can act on:
 - **Anomalies:** days in the last week that fell outside TimeGPT's 99% band, as a spike or a drop, with a prompt to
   check what shipped or was published that day.
 
-The outlook tasks from a live run on 2026-12-20 (no day broke the 99% band that week):
+The outlook tasks from a live run on data to 2026-12-20, due two working days out, assigned and prioritised (no day
+broke the 99% band that week, so no anomaly tasks):
 
 ![Four outlook tasks in HubSpot](docs/hubspot-tasks.png)
 
