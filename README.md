@@ -11,6 +11,13 @@ GTM team can act on:
 - **Anomalies:** days in the last week that fell outside TimeGPT's 99% band, as a spike or a drop, with a prompt to
   check what shipped or was published that day.
 
+The outlook tasks from a live run on 2026-12-20 (no day broke the 99% band that week):
+
+![Four outlook tasks in HubSpot](docs/hubspot-tasks.png)
+
+A task body reads: *Last 14 days: 94,209 downloads. TimeGPT point forecast for the next 14: 102,156 (+8%). In
+backtests it missed the 14-day total by 23% on average, so treat it as flat.*
+
 ## What it is not
 
 Downloads are not accounts, and a forecast of downloads is not a pipeline forecast. CI runs and mirrors inflate the
